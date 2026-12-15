@@ -12,6 +12,17 @@ export interface RocketStats {
   best: number; // best rarity index landed on (client RARITIES, 0..RARITY_MAX)
   coinsEarned: number;
   planets: string[]; // different planet ids landed on
+  // Canteen + Training Room counters (client canteen.js / gym.js / belly.js), all optional.
+  [counter: string]: number | string[];
+}
+
+// Canteen + Training Room progress (client store.js data.rooms).
+export interface RoomsProgress {
+  gear: string[]; // owned gym stations
+  pukes: string[]; // owned puke colours
+  puke: string; // the worn one
+  weight: number; // 0..1 body weight
+  quests: { day: number; ids: string[]; base: Record<string, number>; done: string[] };
 }
 
 // A signed-in player's saved progress (client src/store.js snapshot(), bounded by sanitize.ts).
@@ -33,6 +44,7 @@ export interface PlayerDoc {
   playMin?: number; // minutes played (planet rarity odds), only ever goes up
   stats?: RocketStats; // trip stats for the Awards window
   awards?: string[]; // AWARDS ids already claimed
+  rooms?: RoomsProgress; // Canteen + Training Room
   playtime?: number; // s connected, counted by the server
   lastSeen?: number; // epoch ms of the last activity
   // Daily Reward (daily.ts): written by the server only, never by saveProgress.

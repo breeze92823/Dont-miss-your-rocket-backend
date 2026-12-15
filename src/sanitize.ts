@@ -13,7 +13,7 @@ import {
   TIMED_KINDS_MAX,
   TIMED_MAX_MS,
 } from "./constants.js";
-import type { PlayerDoc, RocketStats } from "./db.js";
+import type { PlayerDoc, RocketStats, RoomsProgress } from "./db.js";
 
 export function finite(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
@@ -58,6 +58,36 @@ function sanitizeStats(raw: unknown): RocketStats | null {
     best: n(raw.best, RARITY_MAX),
     coinsEarned: n(raw.coinsEarned, COINS_MAX),
     planets: sanitizeIds(raw.planets, PLANETS_MAX),
+    // only the ones the save has (older saves have none)
+    ...Object.fromEntries(ROOM_STATS.filter((k) => finite(raw[k])).map((k) => [k, n(raw[k], STAT_MAX)])),
+  };
+}
+
+// Canteen + Training Room counters (client canteen.js / gym.js / belly.js / main.js last call).
+export const ROOM_STATS = ["bites", "dishes", "legendDishes", "pukes", "rocketPukes", "reps", "perfects", "bestCombo", "contestWins", "wrestleWins", "slips", "justMade", "strength"];
+
+// Canteen + Training Room progress: owned ids, the worn puke colour, weight 0..1, today's quests.
+function sanitizeRooms(raw: unknown): RoomsProgress | null {
+  if (!isObject(raw)) return null;
+  const q = isObject(raw.quests) ? raw.quests : {};
+  const base: Record<string, number> = {};
+  if (isObject(q.base)) {
+    for (const [k, v] of Object.entries(q.base)) {
+      if (Object.keys(base).length >= 32) break;
+      if (isId(k) && finite(v)) base[k] = clampInt(v, STAT_MAX);
+    }
+  }
+  return {
+    gear: sanitizeIds(raw.gear, 32),
+    pukes: sanitizeIds(raw.pukes, 32),
+    puke: isId(raw.puke) ? raw.puke : "classic",
+    weight: finite(raw.weight) ? clampNum(raw.weight, 1) : 0,
+    quests: {
+      day: finite(q.day) ? clampInt(q.day, 1e7, -1) : -1,
+      ids: sanitizeIds(q.ids, 8),
+      base,
+      done: sanitizeIds(q.done, 8),
+    },
   };
 }
 
@@ -86,6 +116,8 @@ export function sanitizeProgress(raw: unknown): Partial<PlayerDoc> | null {
   const stats = sanitizeStats(raw.stats);
   if (stats) out.stats = stats;
   if (raw.awards !== undefined) out.awards = sanitizeIds(raw.awards, AWARDS_MAX);
+  const rooms = sanitizeRooms(raw.rooms);
+  if (rooms) out.rooms = rooms;
   return out;
 }
 

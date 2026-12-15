@@ -65,4 +65,20 @@ describe("sanitizeProgress", () => {
     assert.ok(!("freeSkips" in none) && !("playMin" in none) && !("stats" in none));
     assert.deepStrictEqual(none.awards, []);
   });
+
+  it("keeps Canteen / Training Room progress, bounded", () => {
+    const out = sanitizeProgress({
+      stats: { pukes: 3.9, reps: -4, bites: "lots", strength: 1e12 },
+      rooms: { gear: ["dumbbell", "bag", "<script>"], pukes: ["classic"], puke: "galaxy", weight: 7, quests: { day: 20500, ids: ["puke1"], base: { pukes: 2, "bad key!": 1 }, done: [] } },
+    })!;
+    assert.strictEqual(out.stats!.pukes, 3);
+    assert.strictEqual(out.stats!.reps, 0);
+    assert.ok(!("bites" in out.stats!));
+    assert.strictEqual(out.stats!.strength, STAT_MAX);
+    assert.deepStrictEqual(out.rooms!.gear, ["dumbbell", "bag"]);
+    assert.strictEqual(out.rooms!.puke, "galaxy");
+    assert.strictEqual(out.rooms!.weight, 1);
+    assert.deepStrictEqual(out.rooms!.quests.base, { pukes: 2 });
+    assert.ok(!("rooms" in sanitizeProgress({ rooms: "x" })!));
+  });
 });
