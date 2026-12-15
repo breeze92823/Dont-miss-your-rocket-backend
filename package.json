@@ -2,7 +2,7 @@
   "private": true,
   "name": "dont-miss-your-rocket-server",
   "version": "0.1.0",
-  "description": "Colyseus server for Don't Miss Your Flight: verified Bloxity identity, saves, fellow passengers",
+  "description": "Colyseus server for Don't Miss Your Rocket: verified Bloxity identity, saves, fellow passengers",
   "type": "module",
   "main": "build/index.js",
   "engines": {

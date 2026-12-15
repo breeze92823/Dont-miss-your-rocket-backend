@@ -1,4 +1,4 @@
-# Don't Miss Your Flight — BACKEND (game server)
+# Don't Miss Your Rocket — BACKEND (game server)
 
 Frontend (3D client) lives at `../Dont-miss-your-rocket` (`src/net.js`, `src/remote.js`, `src/store.js`). Colyseus + Mongo. A contract change goes in both projects.
 
@@ -10,7 +10,7 @@ Frontend (3D client) lives at `../Dont-miss-your-rocket` (`src/net.js`, `src/rem
 - `identify` (same shape) re-identifies after a sign-in / sign-out; `progress` / `noProgress` carry `you` { signedIn, username, uid }. A second live session on the same account is evicted.
 
 ## Saves
-- Messages: `saveProgress` (store.snapshot(): `coins`, `suitcases`/`suitcase`, `hats`/`hat`, `passes`, `visited`, `dest`, `flights` ($max, never drops), `timed` { id: ends-at ms, cut to `TIMED_MAX_MS`, ended dropped }). Answers on load: `progress` (sanitized doc) / `noProgress` / `serverError` (read failed: saving stays off). Saves are ignored until the session's load answered. `playtime` (s) is counted by the server and written on leave; `lastSeen` too.
+- Messages: `saveProgress` (store.snapshot(): `coins`, `suitcases`/`suitcase`, `hats`/`hat`, `passes`, `visited`, `dest`, `flights` ($max, never drops), `timed` { id: ends-at ms, cut to `TIMED_MAX_MS`, ended dropped }; rocket game: `freeSkips` / `skipAlls` (ints, `SKIPS_MAX`), `playMin` (minutes played, planet rarity odds, 0.1 steps, `PLAY_MIN_MAX`, $max, never drops), `stats` { launches, checkins, sabotages (`STAT_MAX`), best (0..`RARITY_MAX`), coinsEarned, planets (ids, `PLANETS_MAX`) }: unknown keys dropped, `awards` (claimed ids, `AWARDS_MAX`); `test/Sanitize.test.ts`, `test/Progress.test.ts`). Answers on load: `progress` (sanitized doc) / `noProgress` / `serverError` (read failed: saving stays off). Saves are ignored until the session's load answered. `playtime` (s) is counted by the server and written on leave; `lastSeen` too.
 - Daily Reward (`src/daily.ts`, `DAILY_DAYS` = 7 = client `DAILY.days`): server UTC clock, `daily` / `claimDaily` -> `dailyResult` / `dailyRefresh`; doc fields `dailyDay` / `dailyLast` / `dailyClaimed`, written by the server only.
 - Rewarded ads: `adReward` { rewardToken } -> POST `/v1/ads/reward/verify` { gameSlug, rewardToken } -> `adRewardResult` { ok, coins: `AD_REWARD_COINS`, test } or { ok: false, reason } (one per `AD_REWARD_COOLDOWN_MS`; a token for another account is refused). The client grants the coins.
 - Trolls: `troll` { id, text } -> broadcast `trolled` { id, from, text } to everyone else, one per `TROLL_COOLDOWN_MS`, text cut to `TROLL_TEXT_MAX` (`test/Troll.test.ts`).

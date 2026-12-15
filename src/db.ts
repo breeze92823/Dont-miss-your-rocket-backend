@@ -4,6 +4,16 @@ import { MongoClient, type Collection } from "mongodb";
 // scoped credentials. A local `npm start` normally has no Mongo reachable, so a missing or
 // unreachable URI must degrade to "no persistence" rather than crash the room.
 
+// Rocket trip stats (client store.js data.stats), counted by the client for the Awards window.
+export interface RocketStats {
+  launches: number;
+  checkins: number;
+  sabotages: number;
+  best: number; // best rarity index landed on (client RARITIES, 0..RARITY_MAX)
+  coinsEarned: number;
+  planets: string[]; // different planet ids landed on
+}
+
 // A signed-in player's saved progress (client src/store.js snapshot(), bounded by sanitize.ts).
 export interface PlayerDoc {
   _id: string; // Bloxity user id, verified with Bloxity (identity.ts). Guests are never saved.
@@ -18,6 +28,11 @@ export interface PlayerDoc {
   dest?: number; // the booked flight (DESTINATIONS index)
   flights?: number; // flights taken (landed at a destination), only ever goes up
   timed?: Record<string, number>; // timed rewards { id: epoch ms it ends }
+  freeSkips?: number; // Free Skips held (Free Gifts)
+  skipAlls?: number; // SKIP ALL tokens held
+  playMin?: number; // minutes played (planet rarity odds), only ever goes up
+  stats?: RocketStats; // trip stats for the Awards window
+  awards?: string[]; // AWARDS ids already claimed
   playtime?: number; // s connected, counted by the server
   lastSeen?: number; // epoch ms of the last activity
   // Daily Reward (daily.ts): written by the server only, never by saveProgress.
