@@ -1,5 +1,19 @@
-import { COINS_MAX, DEST_MAX, FLIGHTS_MAX, ID_PATTERN, OWNED_MAX, TIMED_KINDS_MAX, TIMED_MAX_MS } from "./constants.js";
-import type { PlayerDoc } from "./db.js";
+import {
+  AWARDS_MAX,
+  COINS_MAX,
+  DEST_MAX,
+  FLIGHTS_MAX,
+  ID_PATTERN,
+  OWNED_MAX,
+  PLANETS_MAX,
+  PLAY_MIN_MAX,
+  RARITY_MAX,
+  SKIPS_MAX,
+  STAT_MAX,
+  TIMED_KINDS_MAX,
+  TIMED_MAX_MS,
+} from "./constants.js";
+import type { PlayerDoc, RocketStats } from "./db.js";
 
 export function finite(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
@@ -33,6 +47,20 @@ function sanitizeTimed(raw: unknown, now = Date.now()): Record<string, number> {
   return out;
 }
 
+// Rocket trip stats (Awards): known counters only, whole and bounded; unknown keys dropped.
+function sanitizeStats(raw: unknown): RocketStats | null {
+  if (!isObject(raw)) return null;
+  const n = (v: unknown, max: number) => (finite(v) ? clampInt(v, max) : 0);
+  return {
+    launches: n(raw.launches, STAT_MAX),
+    checkins: n(raw.checkins, STAT_MAX),
+    sabotages: n(raw.sabotages, STAT_MAX),
+    best: n(raw.best, RARITY_MAX),
+    coinsEarned: n(raw.coinsEarned, COINS_MAX),
+    planets: sanitizeIds(raw.planets, PLANETS_MAX),
+  };
+}
+
 // The game is client-authoritative -- no server-side gameplay validation. What IS enforced:
 // shape and bounds, so a malformed payload can never corrupt this player's own Mongo document.
 // A forged number can only ever affect the sender's own save.
@@ -51,6 +79,13 @@ export function sanitizeProgress(raw: unknown): Partial<PlayerDoc> | null {
   if (finite(raw.dest)) out.dest = clampInt(raw.dest, DEST_MAX - 1);
   if (finite(raw.flights)) out.flights = clampInt(raw.flights, FLIGHTS_MAX);
   if (raw.timed !== undefined) out.timed = sanitizeTimed(raw.timed);
+  if (finite(raw.freeSkips)) out.freeSkips = clampInt(raw.freeSkips, SKIPS_MAX);
+  if (finite(raw.skipAlls)) out.skipAlls = clampInt(raw.skipAlls, SKIPS_MAX);
+  // Minutes played, kept to a tenth like the client sends it.
+  if (finite(raw.playMin)) out.playMin = Math.floor(clampNum(raw.playMin, PLAY_MIN_MAX) * 10) / 10;
+  const stats = sanitizeStats(raw.stats);
+  if (stats) out.stats = stats;
+  if (raw.awards !== undefined) out.awards = sanitizeIds(raw.awards, AWARDS_MAX);
   return out;
 }
 

@@ -83,14 +83,16 @@ export class WorldRoom extends Room<{ state: WorldState }> {
       this.track(client.sessionId, patch);
       const players = getPlayers();
       if (!players) return; // Mongo unset/unreachable -- degrade silently
-      // Flights taken only ever go up ($max), so a stale or replayed save can't lower them.
-      const { flights, ...rest } = patch;
+      // Flights taken and minutes played only ever go up ($max), so a stale or replayed save can't
+      // lower them.
+      const { flights, playMin, ...rest } = patch;
+      const max = { ...(flights !== undefined && { flights }), ...(playMin !== undefined && { playMin }) };
       try {
         await players.updateOne(
           { _id: userId },
           {
             $set: { ...rest, username: p.username || "Player", updatedAt: new Date() },
-            ...(flights !== undefined && { $max: { flights } }),
+            ...(Object.keys(max).length && { $max: max }),
             $setOnInsert: { version: 1 },
           },
           { upsert: true },

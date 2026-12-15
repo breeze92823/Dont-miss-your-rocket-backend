@@ -1,4 +1,4 @@
-// Keep in step with the client's src/config.js by hand (Don't Miss Your Flight).
+// Keep in step with the client's src/config.js by hand (Don't Miss Your Rocket).
 // Players per room (WorldRoom's maxClients). The deploy sends no room size: Bloxity's seatCap
 // defaults to 50, so the room holds the same 50 (2-100 for party play). Every player in a room is a
 // passenger the others see.
@@ -69,6 +69,14 @@ export const TIMED_MAX_MS = 24 * 60 * 60 * 1000;
 export const TIMED_KINDS_MAX = 16;
 export const DEST_MAX = 64;
 export const PLAY_SECONDS_MAX = 31_536_000; // ~1 year
+// Rocket game saves (client store.js): Free Skips / SKIP ALL tokens held, minutes played (the
+// planet rarity odds grow with it; only ever goes up), trip stats (Awards) and claimed awards.
+export const SKIPS_MAX = 1e6;
+export const PLAY_MIN_MAX = 5_256_000; // ~10 years of minutes
+export const STAT_MAX = 1e7; // launches / checkins / sabotages
+export const RARITY_MAX = 5; // stats.best: the best rarity index reached (client RARITIES)
+export const PLANETS_MAX = 32; // stats.planets: different planets landed on (22 today, room to grow)
+export const AWARDS_MAX = 32; // awards claimed (client AWARDS, 12 today)
 
 // Trolls (client SHOP.trolls + the jobs' broadcasts): one relayed troll per session every
 // TROLL_COOLDOWN_MS; an announcement's text is cut to TROLL_TEXT_MAX characters.

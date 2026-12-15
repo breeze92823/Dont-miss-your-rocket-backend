@@ -37,6 +37,49 @@ describe("progress", () => {
     assert.ok(!("hack" in doc));
   });
 
+  it("round-trips the rocket game's skips, play time, stats and awards", async () => {
+    const stats = { launches: 4, checkins: 6, sabotages: 1, best: 2, coinsEarned: 900, planets: ["dusty", "pebble"] };
+    const fake = fakePlayers([{ _id: "r1", playMin: 30, freeSkips: 2, version: 1, updatedAt: new Date() }]);
+    __setPlayersForTest(fake);
+    const room = await colyseus.createRoom<WorldState>("world", {});
+    const c = await colyseus.connectTo(room, { userId: "r1", username: "Rae" });
+    const got: any[] = [];
+    c.onMessage("progress", (m: any) => got.push(m));
+    fake.release();
+    await sleep(150);
+    assert.strictEqual(got[0]?.freeSkips, 2);
+    assert.strictEqual(got[0]?.playMin, 30);
+
+    c.send("saveProgress", { freeSkips: 5, skipAlls: 1, playMin: 12.5, stats: { ...stats, hack: 1 }, awards: ["firstLaunch", "rare"] });
+    await sleep(150);
+    const doc = fake.docs.get("r1")! as any;
+    assert.strictEqual(doc.freeSkips, 5);
+    assert.strictEqual(doc.skipAlls, 1);
+    assert.strictEqual(doc.playMin, 30, "minutes played never go down");
+    assert.deepStrictEqual(doc.stats, stats);
+    assert.deepStrictEqual(doc.awards, ["firstLaunch", "rare"]);
+    c.send("saveProgress", { playMin: 31.2 });
+    await sleep(150);
+    assert.strictEqual(fake.docs.get("r1")!.playMin, 31.2);
+
+    // The next session loads what was saved.
+    await c.leave();
+    await sleep(100);
+    const reload = fakePlayers([fake.docs.get("r1")!]);
+    __setPlayersForTest(reload);
+    const room2 = await colyseus.createRoom<WorldState>("world", {});
+    const c2 = await colyseus.connectTo(room2, { userId: "r1", username: "Rae" });
+    let back: any = null;
+    c2.onMessage("progress", (m: any) => (back = m));
+    reload.release();
+    await sleep(150);
+    assert.strictEqual(back?.freeSkips, 5);
+    assert.strictEqual(back?.skipAlls, 1);
+    assert.strictEqual(back?.playMin, 31.2);
+    assert.deepStrictEqual(back?.stats, stats);
+    assert.deepStrictEqual(back?.awards, ["firstLaunch", "rare"]);
+  });
+
   it("creates a new account's save and never saves a guest", async () => {
     const fake = fakePlayers();
     __setPlayersForTest(fake);
